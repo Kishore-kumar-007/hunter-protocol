@@ -56,4 +56,4 @@ appId: com.hunterprotocol.app
     id: side-quest-1-confirm
 - assertVisible:
     id: side-quest-1-reward
-    text: 'Complete · \+[0-9]+ Merit'
+    text: 'COMPLETE · \+[0-9]+ MERIT'
