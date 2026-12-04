@@ -1,4 +1,6 @@
 import { asc, desc, eq } from 'drizzle-orm';
+import { PROGRAM_TEMPLATES } from '@/constants/programs';
+import { listExercises } from '@/db/exercises';
 import {
   type ProgramDayRow,
   type ProgramRow,
@@ -9,7 +11,7 @@ import {
 import type { Db } from '@/db/types';
 import { newId } from '@/lib/ids';
 import { materializeWeek, nextProgramDay } from '@/lib/programGenerator';
-import type { Equipment, Exercise, ProgramTemplate } from '@/lib/types';
+import type { Equipment, Exercise, ProgramTemplate, TemplateDay } from '@/lib/types';
 
 export function getActiveProgram(db: Db): ProgramRow | null {
   return (
@@ -56,14 +58,18 @@ export function createProgram(db: Db, input: CreateProgramInput): string {
     input.limitations,
     input.exerciseById,
   );
+  insertProgramWeek(db, programId, 0, days);
+  return programId;
+}
 
+function insertProgramWeek(db: Db, programId: string, week: number, days: TemplateDay[]): void {
   for (const [dayIndex, day] of days.entries()) {
     const programDayId = newId();
     db.insert(programDays)
       .values({
         id: programDayId,
         programId,
-        week: 0,
+        week,
         dayIndex,
         focus: day.focus,
         completedAt: null,
@@ -86,8 +92,6 @@ export function createProgram(db: Db, input: CreateProgramInput): string {
         .run();
     }
   }
-
-  return programId;
 }
 
 export function listProgramDays(db: Db, programId: string): ProgramDayRow[] {
@@ -100,7 +104,38 @@ export function listProgramDays(db: Db, programId: string): ProgramDayRow[] {
 }
 
 export function getNextProgramDay(db: Db, programId: string): ProgramDayRow | null {
-  return nextProgramDay(listProgramDays(db, programId));
+  const days = listProgramDays(db, programId);
+  const next = nextProgramDay(days);
+  if (next || days.length === 0) return next;
+
+  return db.transaction(
+    (tx) => {
+      const currentDays = listProgramDays(tx, programId);
+      const pending = nextProgramDay(currentDays);
+      if (pending) return pending;
+
+      const latest = currentDays.at(-1);
+      const program = tx.select().from(programs).where(eq(programs.id, programId)).get();
+      if (!latest || !program?.active) return null;
+
+      const template = PROGRAM_TEMPLATES.find((candidate) => candidate.id === program.templateId);
+      if (!template) return null;
+
+      const nextWeek = latest.week + 1;
+      const exerciseById = new Map(listExercises(tx).map((exercise) => [exercise.id, exercise]));
+      const nextDays = materializeWeek(
+        template,
+        nextWeek % template.weeks,
+        program.equipment,
+        program.limitations,
+        exerciseById,
+      );
+
+      insertProgramWeek(tx, programId, nextWeek, nextDays);
+      return nextProgramDay(listProgramDays(tx, programId));
+    },
+    { behavior: 'immediate' },
+  );
 }
 
 export function markProgramDayComplete(
