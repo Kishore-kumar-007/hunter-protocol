@@ -4,6 +4,7 @@ import { markProgramDayComplete } from '@/db/programs';
 import {
   type ExerciseRow,
   exercises,
+  meritEvents,
   type ProgramDayRow,
   type ProgramExerciseRow,
   programDays,
@@ -12,11 +13,13 @@ import {
   type SetRow,
   sessions,
   sets,
+  statCache,
 } from '@/db/schema';
 import type { Db } from '@/db/types';
 import { newId } from '@/lib/ids';
 import { levelForMerit, MERIT_PER_SESSION, setMerit } from '@/lib/merit';
 import type { StatTotals } from '@/lib/stats';
+import { tierForLevel } from '@/lib/tiers';
 import { assertValidSet } from '@/lib/validation';
 
 export interface LogSetInput {
@@ -233,4 +236,74 @@ export function getSessionDetail(db: Db, sessionId: string): SessionDetail | nul
   }
 
   return { session, programDay, exercises: detailExercises };
+}
+
+export interface SessionSummary {
+  session: SessionRow;
+  programDay: ProgramDayRow | null;
+  sets: SetRow[];
+  meritEarned: number;
+  totalMerit: number;
+  level: number;
+  tier: { tier: number; name: string };
+  levelUp: boolean;
+  stats: StatTotals;
+}
+
+export function getSessionSummary(db: Db, sessionId: string): SessionSummary | null {
+  const session = db.select().from(sessions).where(eq(sessions.id, sessionId)).get();
+  if (!session) return null;
+
+  const sessionSets = db
+    .select()
+    .from(sets)
+    .where(eq(sets.sessionId, sessionId))
+    .orderBy(asc(sets.setIndex))
+    .all();
+
+  const programDay = session.programDayId
+    ? (db.select().from(programDays).where(eq(programDays.id, session.programDayId)).get() ?? null)
+    : null;
+
+  const refIds = new Set<string>([sessionId, ...sessionSets.map((set) => set.id)]);
+  const earned = db
+    .select()
+    .from(meritEvents)
+    .all()
+    .filter((event) => event.refId !== null && refIds.has(event.refId))
+    .reduce((sum, event) => sum + event.amount, 0);
+
+  const total = totalMerit(db);
+  const level = levelForMerit(total);
+  const levelBefore = levelForMerit(Math.max(0, total - earned));
+  const cached = db.select().from(statCache).where(eq(statCache.id, 1)).get();
+
+  return {
+    session,
+    programDay,
+    sets: sessionSets,
+    meritEarned: earned,
+    totalMerit: total,
+    level,
+    tier: tierForLevel(level),
+    levelUp: level > levelBefore,
+    stats: cached
+      ? {
+          strength: cached.strength,
+          endurance: cached.endurance,
+          mobility: cached.mobility,
+          discipline: cached.discipline,
+        }
+      : { strength: 0, endurance: 0, mobility: 0, discipline: 0 },
+  };
+}
+
+export function listSessions(db: Db, limit: number = 50): SessionRow[] {
+  return db
+    .select()
+    .from(sessions)
+    .where(eq(sessions.status, 'completed'))
+    .orderBy(desc(sessions.completedAt))
+    .limit(limit)
+    .all();
 }

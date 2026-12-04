@@ -8,6 +8,8 @@ import {
   completeSession,
   getActiveSession,
   getSessionDetail,
+  getSessionSummary,
+  listSessions,
   logSet,
   startSession,
 } from '@/db/sessions';
@@ -142,5 +144,36 @@ describe('sessions', () => {
     const detail = getSessionDetail(db, id);
     if (!detail) throw new Error('expected session detail');
     expect(detail.exercises[0].sets).toHaveLength(1);
+  });
+});
+
+describe('session summary', () => {
+  it('returns merit earned in the session and the current level', async () => {
+    const { db, day } = await setup();
+    const id = startSession(db, day.id);
+    logSet(db, {
+      sessionId: id,
+      exerciseId: 'push-up',
+      setIndex: 0,
+      reps: 10,
+      loadKg: 0,
+      unit: 'kg',
+      rpe: null,
+      isWarmup: false,
+    });
+    completeSession(db, id, { energy: 4, sessionRpe: 7 });
+    const summary = getSessionSummary(db, id);
+    if (!summary) throw new Error('expected session summary');
+    expect(summary.meritEarned).toBe(40);
+    expect(summary.totalMerit).toBe(40);
+    expect(summary.level).toBe(1);
+    expect(summary.tier.tier).toBe(1);
+  });
+  it('lists completed sessions newest first', async () => {
+    const { db, day } = await setup();
+    const id = startSession(db, day.id);
+    completeSession(db, id, { energy: 3, sessionRpe: null });
+    const sessions = listSessions(db);
+    expect(sessions[0].id).toBe(id);
   });
 });
