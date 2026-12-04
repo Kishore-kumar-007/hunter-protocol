@@ -1,19 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Redirect } from 'expo-router';
+import { db } from '@/db/client';
+import { getProfile } from '@/db/profile';
+import { getActiveProgram } from '@/db/programs';
+import { initialRoute } from '@/lib/routing';
 
 export default function Index() {
-  return (
-    <View style={styles.container}>
-      <Text style={styles.text}>Hunter Protocol</Text>
-    </View>
-  );
+  return <Redirect href={initialRoute(getProfile(db), getActiveProgram(db))} />;
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#0B0D10',
-  },
-  text: { color: '#E8E4DA', fontSize: 18 },
-});
