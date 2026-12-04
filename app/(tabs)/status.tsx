@@ -19,7 +19,7 @@ export default function StatusScreen() {
   );
 
   if (data.state.kind === 'onboarding') {
-    return <Redirect href="/(onboarding)" />;
+    return <Redirect href="/onboarding" />;
   }
 
   const progress = meritIntoLevel(data.totalMerit);

@@ -29,7 +29,7 @@ export default function SettingsScreen() {
   const [unit, setUnit] = useState<Unit>(profile?.units ?? 'kg');
 
   if (!profile) {
-    return <Redirect href="/(onboarding)" />;
+    return <Redirect href="/onboarding" />;
   }
 
   const choose = (next: Unit) => {
