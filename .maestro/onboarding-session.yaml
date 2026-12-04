@@ -1,0 +1,47 @@
+appId: com.hunterprotocol.app
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: onboarding-begin
+- tapOn:
+    id: goal-strength
+- tapOn:
+    id: onboarding-continue
+- tapOn:
+    id: experience-beginner
+- tapOn:
+    id: onboarding-continue
+- tapOn:
+    id: equipment-bodyweight
+- tapOn:
+    id: onboarding-continue
+- tapOn:
+    id: schedule-3-days
+- tapOn:
+    id: schedule-45-minutes
+- tapOn:
+    id: onboarding-continue
+- tapOn:
+    id: limitations-none
+- tapOn:
+    id: onboarding-continue
+- tapOn:
+    id: finish-calibration
+- assertVisible:
+    id: hub-main-quest
+- tapOn:
+    id: begin-quest
+- assertVisible: "SET 1"
+- tapOn:
+    id: log-set
+- tapOn:
+    id: session-finish-open
+- tapOn:
+    id: finish-session
+- assertVisible:
+    id: recap-title
+- tapOn:
+    id: recap-return
+- assertVisible:
+    id: hub-main-quest

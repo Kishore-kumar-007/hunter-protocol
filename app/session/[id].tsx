@@ -118,7 +118,12 @@ export default function SessionScreen() {
           <AppText variant="label" muted>
             {detail.programDay?.focus ?? 'SESSION'}
           </AppText>
-          <Button label="Finish" variant="ghost" onPress={() => setShowFinish(true)} />
+          <Button
+            label="Finish"
+            variant="ghost"
+            onPress={() => setShowFinish(true)}
+            testID="session-finish-open"
+          />
         </View>
 
         {current ? (

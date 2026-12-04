@@ -20,7 +20,8 @@ export function hubState(input: HubInput): HubState {
   if (!input.profile) return { kind: 'onboarding' };
   if (input.activeSession) return { kind: 'resume', sessionId: input.activeSession.id };
   if (!input.nextDay) return { kind: 'rest', next: null };
-  if (input.preferredDays.includes(input.today)) {
+  // No preferred days means "any day works" — never strand a new Hunter on rest.
+  if (input.preferredDays.length === 0 || input.preferredDays.includes(input.today)) {
     return {
       kind: 'main',
       day: input.nextDay,

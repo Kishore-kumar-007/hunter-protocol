@@ -35,6 +35,26 @@ npm run check      # Biome + TypeScript + no-network gate
 npm test           # Jest
 ```
 
+## Acceptance flow
+
+The end-to-end path (fresh install → onboarding → first program → Hub → one set →
+recap → Hub) lives in `.maestro/onboarding-session.yaml`. It needs a debug build
+installed on an emulator or device and [Maestro](https://maestro.mobile.dev):
+
+```bash
+npx expo run:android
+maestro test .maestro/onboarding-session.yaml
+```
+
+Manual checks worth repeating after changes:
+
+- Interrupted session: log a set, force-stop the app, relaunch, confirm **Resume**
+  and no duplicate Merit.
+- Bodyweight profile: no barbell, cable or pull-up bar movement appears.
+- Units: log 100 lb, switch to kg, confirm 45.36 kg and a round-trip display.
+- Invalid input: 0 reps or a negative load is rejected with a visible message.
+- Rest day: a non-training weekday shows rest and still offers **Train anyway**.
+
 ## Layout
 
 - `app/` — Expo Router screens

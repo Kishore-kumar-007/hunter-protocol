@@ -21,6 +21,11 @@ describe('hub state', () => {
       hubState({ profile, activeSession: null, nextDay: day, today: 1, preferredDays: [1] }).kind,
     ).toBe('main');
   });
+  it('shows the main quest when no preferred days are set', () => {
+    expect(
+      hubState({ profile, activeSession: null, nextDay: day, today: 4, preferredDays: [] }).kind,
+    ).toBe('main');
+  });
   it('shows rest but keeps the next session', () => {
     expect(
       hubState({ profile, activeSession: null, nextDay: day, today: 2, preferredDays: [1] }),
