@@ -1,6 +1,6 @@
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { AppState, ScrollView, StyleSheet, View } from 'react-native';
 import { MainQuestCard } from '@/components/hub/MainQuestCard';
 import { SideQuestCard } from '@/components/hub/SideQuestCard';
 import { AppText } from '@/components/ui/AppText';
@@ -9,18 +9,58 @@ import { Panel } from '@/components/ui/Panel';
 import { Screen } from '@/components/ui/Screen';
 import { theme } from '@/constants/theme';
 import { db } from '@/db/client';
-import { type HubData, loadHubData } from '@/db/hub';
+import { type ContractAction, getDailyContracts, updateContract } from '@/db/contracts';
+import { isoToday, loadHubData } from '@/db/hub';
 import { startSession } from '@/db/sessions';
+import { contractDate } from '@/lib/contracts';
+
+function hubDayKey(date: Date): string {
+  return `${isoToday(date)}:${contractDate(date)}`;
+}
+
+function loadHub(now: number = Date.now()) {
+  const data = loadHubData(db, isoToday(new Date(now)));
+  return {
+    data,
+    now,
+    quests: data.profile ? getDailyContracts(db, data.profile.id, data.stats, now) : [],
+  };
+}
 
 export default function HubScreen() {
   const router = useRouter();
-  const [data, setData] = useState<HubData>(() => loadHubData(db));
+  const [{ data, now, quests }, setHub] = useState(() => loadHub());
 
   useFocusEffect(
     useCallback(() => {
-      setData(loadHubData(db));
+      const focusedAt = new Date();
+      let loadedDay = hubDayKey(focusedAt);
+      setHub(loadHub(focusedAt.getTime()));
+
+      function refresh(at: Date) {
+        loadedDay = hubDayKey(at);
+        setHub(loadHub(at.getTime()));
+      }
+
+      const timer = setInterval(() => {
+        const at = new Date();
+        if (hubDayKey(at) !== loadedDay) refresh(at);
+      }, 1000);
+      const subscription = AppState.addEventListener('change', (state) => {
+        if (state === 'active') refresh(new Date());
+      });
+      return () => {
+        clearInterval(timer);
+        subscription.remove();
+      };
     }, []),
   );
+
+  function handleContract(id: string, action: ContractAction) {
+    const at = Date.now();
+    updateContract(db, id, action, at);
+    setHub(loadHub(at));
+  }
 
   function begin() {
     const state = data.state;
@@ -96,7 +136,7 @@ export default function HubScreen() {
           </Panel>
         ) : null}
 
-        <SideQuestCard />
+        <SideQuestCard contracts={quests} now={now} onAction={handleContract} />
 
         <View style={styles.actions}>
           <Button label="Journal" variant="ghost" onPress={() => router.push('/(tabs)/journal')} />

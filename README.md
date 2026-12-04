@@ -4,9 +4,10 @@ A free, open-source, offline-first fitness RPG for Android. Your workouts are Ma
 Quests, your consistency is a Clearance level, and every number in the game is a
 receipt for real training.
 
-**Status:** early MVP. The first slice covers onboarding, program generation, the
-Hub, session logging, Merit and Clearance. Side Quests, streaks, rank exams, and
-export/import follow.
+**Status:** early MVP. Onboarding generates the first training week, and completing
+a week unlocks the next. The Hub offers three optional Side Quests daily alongside
+the Main Quest. Session logging, Merit, Clearance, and the Journal are available.
+Streaks, rank exams, and export/import are planned.
 
 ## What it is
 

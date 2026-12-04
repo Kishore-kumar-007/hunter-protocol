@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import type { ContractType } from '@/lib/contracts';
 import type { Equipment, Experience, Goal, Pattern, Unit } from '@/lib/types';
 
 export const profile = sqliteTable('profile', {
@@ -153,3 +154,27 @@ export type SessionRow = typeof sessions.$inferSelect;
 export type SetRow = typeof sets.$inferSelect;
 export type MeritEventRow = typeof meritEvents.$inferSelect;
 export type StatCacheRow = typeof statCache.$inferSelect;
+
+export const contractDraws = sqliteTable('contract_draws', {
+  id: text('id').primaryKey(),
+  date: text('date').notNull(),
+  profileId: integer('profileId')
+    .notNull()
+    .references(() => profile.id),
+  contractIds: text('contractIds', { mode: 'json' }).$type<string[]>().notNull(),
+});
+
+export const contracts = sqliteTable('contracts', {
+  id: text('id').primaryKey(),
+  date: text('date').notNull(),
+  type: text('type').$type<ContractType>().notNull(),
+  title: text('title').notNull(),
+  target: text('target').notNull(),
+  targetSeconds: integer('targetSeconds').notNull(),
+  elapsedMs: integer('elapsedMs').notNull().default(0),
+  startedAt: integer('startedAt'),
+  completedAt: integer('completedAt'),
+  merit: integer('merit').notNull(),
+});
+
+export type ContractRow = typeof contracts.$inferSelect;

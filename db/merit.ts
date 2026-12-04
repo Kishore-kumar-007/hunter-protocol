@@ -59,6 +59,23 @@ export function refreshStatCache(db: Db, now: number = Date.now()): StatTotals {
     completed.length,
   );
 
+  const contractRewards = db
+    .select({ metadata: meritEvents.metadata })
+    .from(meritEvents)
+    .where(eq(meritEvents.source, 'contract'))
+    .all();
+  let movementSeconds = 0;
+  let mobilitySeconds = 0;
+  for (const { metadata } of contractRewards) {
+    const seconds = metadata?.targetSeconds;
+    if (typeof seconds !== 'number') continue;
+    if (metadata?.type === 'movement') movementSeconds += seconds;
+    if (metadata?.type === 'mobility') mobilitySeconds += seconds;
+  }
+  totals.endurance += Math.round(movementSeconds / 120);
+  totals.mobility += Math.round(mobilitySeconds / 60);
+  totals.discipline += contractRewards.length;
+
   db.insert(statCache)
     .values({ id: 1, ...totals, updatedAt: now })
     .onConflictDoUpdate({

@@ -115,14 +115,37 @@ export const MIGRATIONS: Migration[] = [
         ON merit_events(source, refId) WHERE refId IS NOT NULL`,
     ],
   },
+  {
+    version: 2,
+    statements: [
+      `CREATE TABLE IF NOT EXISTS contract_draws (
+        id TEXT PRIMARY KEY,
+        date TEXT NOT NULL,
+        profileId INTEGER NOT NULL REFERENCES profile(id),
+        contractIds TEXT NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS contracts (
+        id TEXT PRIMARY KEY,
+        date TEXT NOT NULL,
+        type TEXT NOT NULL,
+        title TEXT NOT NULL,
+        target TEXT NOT NULL,
+        targetSeconds INTEGER NOT NULL,
+        elapsedMs INTEGER NOT NULL DEFAULT 0,
+        startedAt INTEGER,
+        completedAt INTEGER,
+        merit INTEGER NOT NULL
+      )`,
+    ],
+  },
 ];
 
 export function migrate(sqlite: SqliteExec): void {
+  sqlite.execSync('CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY)');
   for (const migration of MIGRATIONS) {
     for (const statement of migration.statements) {
       sqlite.execSync(statement);
     }
+    sqlite.execSync(`INSERT OR IGNORE INTO schema_version (version) VALUES (${migration.version})`);
   }
-  sqlite.execSync('CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY)');
-  sqlite.execSync('INSERT OR IGNORE INTO schema_version (version) VALUES (1)');
 }
