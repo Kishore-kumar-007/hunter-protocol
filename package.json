@@ -30,6 +30,7 @@
     "@biomejs/biome": "^2.6.10",
     "@testing-library/react-native": "^14.1.1",
     "@types/jest": "^30.0.0",
+    "@types/node": "^26.6.11",
     "@types/react": "~19.3.0",
     "@types/sql.js": "^1.16.1",
     "jest": "^30.5.2",
